@@ -127,12 +127,13 @@ function cardsHtml() {
 }
 function dictRows() {
   const f = wQuery.trim().toLowerCase();
-  const keyOf = x => x.spok.replace(/^(der|die|das|sich) /, '');
+  const keyOf = x => x.spok.replace(/^(der\/die|der|die|das|sich|zum) /, '');
+  const sk = x => keyOf(x).replace(/\(.*?\)/g, '').toLowerCase().replace(/é/g, 'e').replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/[^a-z]/g, '');
   let l = f ? D.goethe.filter(x => x.de.toLowerCase().includes(f) || x.ar.includes(f)) : D.goethe;
-  l = l.slice().sort((a, b) => keyOf(a).localeCompare(keyOf(b), 'de', { sensitivity: 'base' }));
+  l = l.slice().sort((a, b) => sk(a) < sk(b) ? -1 : sk(a) > sk(b) ? 1 : 0);
   let out = '', last = '';
   for (const w of l) {
-    const L = ((keyOf(w).match(/[A-Za-zÄÖÜäöü]/) || ['#'])[0]).toUpperCase().replace('Ä', 'A').replace('Ö', 'O').replace('Ü', 'U');
+    const L = (sk(w)[0] || '#').toUpperCase();
     if (L !== last) { out += `<div class="letter">${L}</div>`; last = L; }
     const p = pic(w.de);
     out += `<div class="tr" style="flex-wrap:wrap"><span>${p ? `<span class="pic">${p}</span>` : ''}${De(clean(w.de))} ${Pl(w.spok, 'sm')}</span><span class="ar">${esc(w.ar)}</span>${w.ex ? `<div class="ex" style="width:100%">${De(w.ex)} <button class="play sm" type="button" data-play="${esc(w.ex)}" aria-label="اسمع الجملة">🔈</button><div>${esc(w.exAr)}</div></div>` : ''}</div>`;
