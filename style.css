@@ -24,8 +24,10 @@ p{margin:0 0 10px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .tr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
 .tr .ar{font-weight:600;text-align:end}
-.ex{color:var(--ink2);font-size:14px;padding-bottom:6px}
-.ex .de{font-weight:500;color:var(--ink)}
+.ex{color:var(--ink2);font-size:14px;padding-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.ex .de{font-weight:500;color:var(--ink);display:block;flex:1 1 0;min-width:0;text-align:left;overflow-wrap:anywhere}
+.ex>div{flex:0 0 100%}
+.ex .play{flex:none}
 .play{border:0;background:#e6f4f2;border-radius:50%;width:38px;height:38px;font-size:17px;flex:none}
 .play.sm{width:32px;height:32px;font-size:14px}
 .big{font-size:64px;text-align:center;line-height:1.1;margin:6px 0}
