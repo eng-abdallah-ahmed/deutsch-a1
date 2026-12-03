@@ -25,7 +25,7 @@ const norm = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').repl
 let player = null, curUrl = null;
 async function loadAudio() {
   try {
-    const names = ['v3'];
+    const names = ['v3', 'v4'];
     const [i, ...bs] = await Promise.all([fetch('audio-index.json').then(r => r.json()), ...names.map(n => fetch('audio-' + n + '.bin').then(r => r.arrayBuffer()))]);
     IDX = i; BIN = {}; names.forEach((n, k) => BIN[n] = bs[k]);
   } catch (e) { console.error('audio load failed', e); }
@@ -63,7 +63,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------- shell ----------
-const TABS = [['lessons', '📘', 'الدروس'], ['words', '🔤', 'كلمات'], ['practice', '🎯', 'تمارين'], ['stories', '📖', 'قصص'], ['grammar', '🧩', 'قواعد']];
+const TABS = [['lessons', '📘', 'الدروس'], ['words', '🔤', 'كلمات'], ['practice', '🎯', 'تمارين'], ['stories', '📖', 'قصص'], ['verbs', '🔁', 'أفعال'], ['grammar', '🧩', 'قواعد']];
 let tab = (location.hash || '#lessons').slice(1); if (!TABS.some(t => t[0] === tab)) tab = 'lessons';
 function renderNav() {
   $('#nav').innerHTML = TABS.map(t => `<button type="button" class="${t[0] === tab ? 'on' : ''}" data-tab="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join('');
@@ -73,7 +73,7 @@ function head() {
   const total = D.lessons.length, d = store.s.done.length;
   return `<div class="card"><div class="row" style="margin:0;justify-content:space-between"><div><b>🔥 ${streak()}</b> <span class="small">يوم متتالي</span></div><div><b>⭐ ${store.s.xp}</b> <span class="small">نقطة</span></div><div><b>✅ ${d}/${total}</b> <span class="small">درس</span></div></div><div class="bar"><i style="width:${Math.round(d / total * 100)}%"></i></div></div>`;
 }
-function view() { renderNav(); ({ lessons: vLessons, words: vWords, practice: vPractice, stories: vStories, grammar: vGrammar }[tab])(); }
+function view() { renderNav(); ({ lessons: vLessons, words: vWords, practice: vPractice, stories: vStories, verbs: vVerbs, grammar: vGrammar }[tab])(); }
 
 // ---------- lessons ----------
 let openL = 1;
@@ -280,6 +280,39 @@ app.addEventListener('click', e => {
     wrap.querySelectorAll('.opt').forEach((x, i) => { x.disabled = true; if (i === ans) x.classList.add('good'); else if (i === oi) x.classList.add('bad'); });
     if (oi === ans) xp(2);
   }
+});
+
+
+// ---------- verbs ----------
+const VP = [['ich', 'ich'], ['du', 'du'], ['er/sie/es', 'er'], ['wir', 'wir'], ['ihr', 'ihr'], ['sie/Sie', 'sie']];
+const vSel = {};
+const bd = t => esc(t).replace(/[A-Za-zÄÖÜäöüß][\wÄÖÜäöüß\-\/.]*(?: [\wÄÖÜäöüß\-\/.+]+)*/g, m => `<bdi dir="ltr">${m}</bdi>`);
+function vRegular(base) {
+  const st = base.endsWith('en') ? base.slice(0, -2) : base.slice(0, -1);
+  const e = /[td]$/.test(st) ? 'e' : '';
+  const du = /[ßsz]$/.test(st) ? st + 't' : st + e + 'st';
+  const er = st + e + 't';
+  return [st + 'e', du, er, base, er, base];
+}
+function vVerbs() {
+  app.innerHTML = head() + `<div class="card"><h2>تصريف الأفعال</h2><p>كل فعل في الألماني بيتغير آخره حسب الضمير. اختار الفعل واضغط 🔊 على أي شكل تسمعه.</p><div class="tr"><span class="ar"><bdi dir="ltr">ich -e · du -st · er/sie/es -t</bdi></span><span class="ar"><bdi dir="ltr">wir -en · ihr -t · sie/Sie -en</bdi></span></div></div>` +
+    window.VERBS.map(g => {
+      const cur = g.verbs.find(v => v[0] === vSel[g.id]) || g.verbs[0];
+      const [inf, ar, f, pt] = cur;
+      const base = pt ? inf.slice(pt.length) : inf;
+      const reg = vRegular(base);
+      const rows = VP.map((p, i) => {
+        const chg = g.id !== 'regular' && f[i] !== reg[i];
+        const key = p[1] + ' ' + f[i] + (pt ? ' ' + pt : '');
+        return `<div class="tr"><span class="pn">${p[0]}</span><span class="vf"><bdi class="de${chg ? ' chg' : ''}" lang="de">${esc(f[i])}${pt ? ' <span class="pt">' + esc(pt) + '</span>' : ''}</bdi> ${Pl(key, 'sm')}</span></div>`;
+      }).join('');
+      return `<div class="card"><h2>${esc(g.title)}</h2>${g.body.map(t => `<p>${bd(t)}</p>`).join('')}<div class="chips">${g.verbs.map(v => `<button type="button" class="chip${v[0] === inf ? ' on' : ''}" data-vsel="${g.id}|${v[0]}">${esc(v[0])}</button>`).join('')}</div>` +
+        `<h3><bdi class="de" lang="de">${esc(inf)}</bdi> ${Pl(inf, 'sm')} <span class="ar">${esc(ar)}</span></h3>${rows}</div>`;
+    }).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-vsel]'); if (!b) return;
+  const [gid, v] = b.dataset.vsel.split('|'); vSel[gid] = v; const y = window.scrollY; vVerbs(); window.scrollTo(0, y);
 });
 
 // ---------- grammar ----------
