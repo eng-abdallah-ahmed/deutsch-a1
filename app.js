@@ -132,7 +132,7 @@ function dictRows() {
 }
 function dictHtml() {
   const r = dictRows();
-  return `<div class="card"><h2>قاموس جوته A1 الرسمي</h2><p class="small">العدد الكلي: <b id="dn">${r.n}</b> من ${D.goethe.length} كلمة. 🔊 الكلمة بصوت جاهز حسب الأداة، 🔈 الجملة بصوت جهازك.</p><input id="q" class="srch" type="search" dir="auto" value="${esc(wQuery)}" placeholder="دور بالألماني أو بالعربي"><div id="dl">${r.out}</div></div>`;
+  return `<div class="card"><h2>قاموس جوته A1 الرسمي</h2><p class="small">العدد الكلي: <b id="dn">${r.n}</b> من ${D.goethe.length} كلمة. 🔊 الكلمة بصوت جاهز حسب الأداة، 🔈 الجملة بصوت جهازك. قائمة الكلمات من <a href="https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf" target="_blank" rel="noopener">قائمة معهد جوته الرسمية</a>، والجمل أمثلة أصلية كتبناها للتعلم.</p><input id="q" class="srch" type="search" dir="auto" value="${esc(wQuery)}" placeholder="دور بالألماني أو بالعربي"><div id="dl">${r.out}</div></div>`;
 }
 function dictList() { const r = dictRows(); $('#dl').innerHTML = r.out; $('#dn').textContent = r.n; }
 app.addEventListener('click', e => {
