@@ -59,3 +59,5 @@ a.link{color:var(--teal);font-weight:700}
 /* phone tap targets: keep the look, make the audio buttons easier to hit (44px) */
 .play{position:relative}
 .play::after{content:"";position:absolute;top:-6px;right:-6px;bottom:-6px;left:-6px;border-radius:50%}
+.pn{color:var(--ink2);font-size:15px}.vf{display:flex;align-items:center;gap:8px}.vf .de{font-size:18px}.chg{color:var(--die)}.pt{color:var(--teal)}.nav button{font-size:11px}
+p bdi{white-space:nowrap}
