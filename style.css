@@ -54,3 +54,8 @@ input.srch{width:100%;font-size:16px;padding:12px;border:1px solid var(--line);b
 .loading{text-align:center;padding:40px;color:var(--ink2)}
 a.link{color:var(--teal);font-weight:700}
 .pic{font-size:22px;margin-inline-end:6px}
+
+
+/* phone tap targets: keep the look, make the audio buttons easier to hit (44px) */
+.play{position:relative}
+.play::after{content:"";position:absolute;top:-6px;right:-6px;bottom:-6px;left:-6px;border-radius:50%}
