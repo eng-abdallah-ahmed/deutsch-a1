@@ -25,7 +25,7 @@ const norm = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').repl
 let player = null, curUrl = null;
 async function loadAudio() {
   try {
-    const names = ['neutral', 'der', 'die', 'das', 'fix'];
+    const names = ['der', 'die', 'das', 'v2'];
     const [i, ...bs] = await Promise.all([fetch('audio-index.json').then(r => r.json()), ...names.map(n => fetch('audio-' + n + '.bin').then(r => r.arrayBuffer()))]);
     IDX = i; BIN = {}; names.forEach((n, k) => BIN[n] = bs[k]);
   } catch (e) { console.error('audio load failed', e); }
@@ -44,8 +44,17 @@ function play(key) {
     if (!blobCache[key]) { const [g, o, l] = IDX[key]; blobCache[key] = URL.createObjectURL(new Blob([BIN[g].slice(o, o + l)], { type: 'audio/mpeg' })); }
     if (!player) { player = new Audio(); }
     try { speechSynthesis.cancel(); } catch (e) {}
+    player.onended = null;
     player.src = blobCache[key]; player.currentTime = 0; player.play().catch(e => console.error(e));
   } else speakTTS(key.replace(/^(sich)\s+/, ''));
+}
+let pq = [];
+function playQueue(keys) { pq = keys.filter(k => IDX && IDX[k]); nextQ(); }
+function nextQ() {
+  const k = pq.shift();
+  if (k == null) return;
+  play(k);
+  if (player) player.onended = () => setTimeout(nextQ, 300);
 }
 const Pl = (key, cls) => `<button type="button" class="play ${cls || ''}" data-play="${esc(key)}" aria-label="اسمع">🔊</button>`;
 document.addEventListener('click', e => {
@@ -126,13 +135,13 @@ function dictRows() {
     const L = ((keyOf(w).match(/[A-Za-zÄÖÜäöü]/) || ['#'])[0]).toUpperCase().replace('Ä', 'A').replace('Ö', 'O').replace('Ü', 'U');
     if (L !== last) { out += `<div class="letter">${L}</div>`; last = L; }
     const p = pic(w.de);
-    out += `<div class="tr" style="flex-wrap:wrap"><span>${p ? `<span class="pic">${p}</span>` : ''}${De(clean(w.de))} ${Pl(w.spok, 'sm')}</span><span class="ar">${esc(w.ar)}</span>${w.ex ? `<div class="ex" style="width:100%">${De(w.ex)} <button class="play sm" type="button" data-tts="${esc(w.ex)}" aria-label="اسمع الجملة">🔈</button><div>${esc(w.exAr)}</div></div>` : ''}</div>`;
+    out += `<div class="tr" style="flex-wrap:wrap"><span>${p ? `<span class="pic">${p}</span>` : ''}${De(clean(w.de))} ${Pl(w.spok, 'sm')}</span><span class="ar">${esc(w.ar)}</span>${w.ex ? `<div class="ex" style="width:100%">${De(w.ex)} <button class="play sm" type="button" data-play="${esc(w.ex)}" aria-label="اسمع الجملة">🔈</button><div>${esc(w.exAr)}</div></div>` : ''}</div>`;
   }
   return { out, n: l.length };
 }
 function dictHtml() {
   const r = dictRows();
-  return `<div class="card"><h2>قاموس جوته A1 الرسمي</h2><p class="small">العدد الكلي: <b id="dn">${r.n}</b> من ${D.goethe.length} كلمة. 🔊 الكلمة بصوت جاهز حسب الأداة، 🔈 الجملة بصوت جهازك. قائمة الكلمات من <a href="https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf" target="_blank" rel="noopener">قائمة معهد جوته الرسمية</a>، والجمل أمثلة أصلية كتبناها للتعلم.</p><input id="q" class="srch" type="search" dir="auto" value="${esc(wQuery)}" placeholder="دور بالألماني أو بالعربي"><div id="dl">${r.out}</div></div>`;
+  return `<div class="card"><h2>قاموس جوته A1 الرسمي</h2><p class="small">العدد الكلي: <b id="dn">${r.n}</b> من ${D.goethe.length} كلمة. 🔊 الكلمة و🔈 الجملة بصوت مسجل حسب الأداة. قائمة الكلمات من <a href="https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf" target="_blank" rel="noopener">قائمة معهد جوته الرسمية</a>، والجمل أمثلة أصلية كتبناها للتعلم.</p><input id="q" class="srch" type="search" dir="auto" value="${esc(wQuery)}" placeholder="دور بالألماني أو بالعربي"><div id="dl">${r.out}</div></div>`;
 }
 function dictList() { const r = dictRows(); $('#dl').innerHTML = r.out; $('#dn').textContent = r.n; }
 app.addEventListener('click', e => {
@@ -246,12 +255,12 @@ app.addEventListener('click', e => {
 let sOpen = null;
 function vStories() {
   if (sOpen === null) {
-    app.innerHTML = head() + window.STORIES.map(s => `<button type="button" class="card" style="width:100%;text-align:start;font:inherit;color:inherit" data-st="${s.id}"><b>📖 ${s.id}. ${esc(s.title)}</b><div class="small">${s.lines.length} جمل · مستوى ${s.level}</div></button>`).join('') + `<p class="small">دوس على أي جملة تسمعها. الصوت بصوت جهازك الألماني، ولو مش موجود نزّل صوت الألماني من إعدادات الـ Text-to-speech في الموبايل.</p>`;
+    app.innerHTML = head() + window.STORIES.map(s => `<button type="button" class="card" style="width:100%;text-align:start;font:inherit;color:inherit" data-st="${s.id}"><b>📖 ${s.id}. ${esc(s.title)}</b><div class="small">${s.lines.length} جمل · مستوى ${s.level}</div></button>`).join('') + `<p class="small">دوس على أي جملة تسمعها. كل جمل القصص مسجلة بأصوات التطبيق.</p>`;
     return;
   }
   const s = window.STORIES.find(x => x.id === sOpen);
   app.innerHTML = `<div class="row" style="margin:0 0 8px"><button class="btn sec" data-sback="1" type="button">← القصص</button></div><div class="card"><h2>${esc(s.title)}</h2><div class="row" style="margin:0 0 8px"><button class="btn" data-sall="${s.id}" type="button">🔊 اسمع القصة كلها</button><button class="btn sec" id="trBtn" type="button">اظهر/اخفي الترجمة</button></div>
-  ${s.lines.map((l, i) => `<div class="story-l" data-tts="${esc(l[0])}"><div class="g">${esc(l[0])}</div><div class="a tr-ar">${esc(l[1])}</div></div>`).join('')}</div>
+  ${s.lines.map((l, i) => `<div class="story-l" data-play="${esc(l[0])}"><div class="g">${esc(l[0])}</div><div class="a tr-ar">${esc(l[1])}</div></div>`).join('')}</div>
   <div class="card"><h2>أسئلة على القصة</h2>${s.qs.map((q, qi) => `<div style="margin-bottom:12px"><b>${esc(q[0])}</b><div class="opts">${q[1].map((o, oi) => `<button type="button" class="opt" data-sq="${qi}:${oi}:${q[2]}">${esc(o)}</button>`).join('')}</div></div>`).join('')}</div>`;
   $('#trBtn').onclick = () => document.querySelectorAll('.tr-ar').forEach(x => x.style.display = x.style.display === 'none' ? '' : 'none');
 }
@@ -262,7 +271,7 @@ app.addEventListener('click', e => {
   else if (t.closest('[data-sback]')) { sOpen = null; vStories(); }
   else if ((b = t.closest('[data-sall]'))) {
     const s = window.STORIES.find(x => x.id === +b.dataset.sall);
-    try { speechSynthesis.cancel(); s.lines.forEach(l => { const u = new SpeechSynthesisUtterance(l[0]); u.lang = 'de-DE'; u.rate = 0.8; speechSynthesis.speak(u); }); } catch (er) {}
+    playQueue(s.lines.map(l => l[0]));
     xp(3);
   }
   else if ((b = t.closest('[data-sq]'))) {
