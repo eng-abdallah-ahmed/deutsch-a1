@@ -25,7 +25,7 @@ const norm = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').repl
 let player = null, curUrl = null;
 async function loadAudio() {
   try {
-    const names = ['neutral', 'der', 'die', 'das'];
+    const names = ['neutral', 'der', 'die', 'das', 'fix'];
     const [i, ...bs] = await Promise.all([fetch('audio-index.json').then(r => r.json()), ...names.map(n => fetch('audio-' + n + '.bin').then(r => r.arrayBuffer()))]);
     IDX = i; BIN = {}; names.forEach((n, k) => BIN[n] = bs[k]);
   } catch (e) { console.error('audio load failed', e); }
