@@ -1,6 +1,6 @@
-const V = 'a1-v20';
+const V = 'a1-v21';
 const AUDIO = 'a1-audio';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'extra.js', 'manifest.webmanifest', 'content.json', 'audio-index.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
+const SHELL = ['./', 'index.html', 'style.css', 'app.v21.js', 'extra.v21.js', 'manifest.webmanifest', 'content.json', 'audio-index.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 const BINS = ['audio-v3.bin', 'audio-v4.bin', 'audio-v5.bin', 'audio-v6.bin'];
 
 // install: cache the app shell only, one file at a time, so a single slow or

@@ -324,9 +324,9 @@ document.addEventListener('click', e => {
 // ---------- grammar ----------
 let gOpen = null;
 function vGrammar() {
-  const yt = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent((q || 'Deutsch A1 Grammatik') + ' ' + 'شرح');
+  const yt = t => 'https://www.youtube.com/results?search_query=' + encodeURIComponent((t || 'قواعد الألمانية') + ' شرح ألماني بالعربي');
   app.innerHTML = head() + `<div class="card"><h2>قواعد A1 كاملة</h2><p>${window.GRAMMAR.length} قاعدة أساسية لمستوى A1: شرح بالعربي، أمثلة مسموعة بأصوات التطبيق، وفيديو شرح لكل قاعدة.</p></div>` +
-    window.GRAMMAR.map(g => `<div class="card"><h2>${g.id}. ${esc(g.title)}</h2>${g.body.map(p => `<p>${esc(p)}</p>`).join('')}${g.rows.map(r => `<div class="tr"><span>${De(r[0])} ${Pl(r[0], 'sm')}</span><span class="ar">${esc(r[1])}</span></div>`).join('')}<div class="row"><a class="link" href="${esc(g.video || yt(g.q))}" target="_blank" rel="noopener">▶ فيديو شرح القاعدة</a>${g.video ? `<a class="link" href="${esc(yt(g.q))}" target="_blank" rel="noopener">🔎 شرح تاني</a>` : ''}</div></div>`).join('');
+    window.GRAMMAR.map(g => `<div class="card"><h2>${g.id}. ${esc(g.title)}</h2>${g.body.map(p => `<p>${esc(p)}</p>`).join('')}${g.rows.map(r => `<div class="tr"><span>${De(r[0])} ${Pl(r[0], 'sm')}</span><span class="ar">${esc(r[1])}</span></div>`).join('')}<div class="row"><a class="link" href="${esc(g.video || yt(g.title))}" target="_blank" rel="noopener">▶ فيديو شرح القاعدة</a>${g.video ? `<a class="link" href="${esc(yt(g.title))}" target="_blank" rel="noopener">🔎 شرح تاني</a>` : ''}</div></div>`).join('');
 }
 
 // ---------- boot ----------
