@@ -1,7 +1,7 @@
-const V = 'a1-v18';
+const V = 'a1-v19';
 const AUDIO = 'a1-audio';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'extra.js', 'manifest.webmanifest', 'content.json', 'audio-index.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
-const BINS = ['audio-v3.bin', 'audio-v4.bin', 'audio-v5.bin'];
+const BINS = ['audio-v3.bin', 'audio-v4.bin', 'audio-v5.bin', 'audio-v6.bin'];
 
 // install: cache the app shell only, one file at a time, so a single slow or
 // missing file can never block the whole install (audio is cached on demand).
