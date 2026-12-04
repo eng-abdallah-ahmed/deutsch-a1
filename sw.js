@@ -1,4 +1,4 @@
-const V = 'a1-v21';
+const V = 'a1-v22';
 const AUDIO = 'a1-audio';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'extra.js', 'manifest.webmanifest', 'content.json', 'audio-index.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 const BINS = ['audio-v3.bin', 'audio-v4.bin', 'audio-v5.bin', 'audio-v6.bin'];

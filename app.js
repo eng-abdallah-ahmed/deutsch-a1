@@ -21,32 +21,54 @@ const pic = d => (window.EMOJI[bare(d)] || '');
 const shuffle = a => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 const norm = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim();
 
-// ---------- audio ----------
-let player = null, curUrl = null;
+// ---------- audio: recorded clips only, the device voice is never used ----------
+const PACKS = ['v3', 'v4', 'v5', 'v6'];
+const packJob = {};
+let player = null;
+function loadPack(n) {
+  if (!packJob[n]) {
+    packJob[n] = (async () => {
+      for (let t = 0; t < 3; t++) {
+        try {
+          const r = await fetch('audio-' + n + '.bin');
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const b = await r.arrayBuffer();
+          if (!b || !b.byteLength) throw new Error('empty pack');
+          BIN[n] = b;
+          return true;
+        } catch (e) {
+          console.error('pack ' + n + ' try ' + (t + 1) + ' failed', e);
+          await new Promise(res => setTimeout(res, 700 * (t + 1)));
+        }
+      }
+      delete packJob[n];
+      return false;
+    })();
+  }
+  return packJob[n];
+}
 async function loadAudio() {
   try {
-    const names = ['v3', 'v4', 'v5', 'v6'];
-    const [i, ...bs] = await Promise.all([fetch('audio-index.json').then(r => r.json()), ...names.map(n => fetch('audio-' + n + '.bin').then(r => r.arrayBuffer()))]);
-    IDX = i; BIN = {}; names.forEach((n, k) => BIN[n] = bs[k]);
-  } catch (e) { console.error('audio load failed', e); }
+    IDX = await fetch('audio-index.json').then(r => r.json());
+    BIN = {};
+    PACKS.forEach(n => loadPack(n));
+  } catch (e) { console.error('audio index failed', e); }
 }
 function hasAudio(key) { return !!(IDX && IDX[key]); }
-function speakTTS(text) {
-  try {
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'de-DE'; u.rate = 0.85;
-    const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith('de'));
-    if (v) u.voice = v;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  } catch (e) { console.error(e); }
-}
-function play(key) {
-  if (IDX && IDX[key]) {
-    if (!blobCache[key]) { const [g, o, l] = IDX[key]; blobCache[key] = URL.createObjectURL(new Blob([BIN[g].slice(o, o + l)], { type: 'audio/mpeg' })); }
-    if (!player) { player = new Audio(); }
-    try { speechSynthesis.cancel(); } catch (e) {}
+function play(key, btn) {
+  if (!IDX || !IDX[key]) return;
+  const [g, o, l] = IDX[key];
+  const go = () => {
+    if (!blobCache[key]) blobCache[key] = URL.createObjectURL(new Blob([BIN[g].slice(o, o + l)], { type: 'audio/mpeg' }));
+    if (!player) player = new Audio();
     player.onended = null;
-    player.src = blobCache[key]; player.currentTime = 0; player.play().catch(e => console.error(e));
-  } else speakTTS(key.replace(/^(sich)\s+/, ''));
+    player.src = blobCache[key]; player.currentTime = 0;
+    player.play().catch(e => console.error(e));
+    if (btn) btn.style.opacity = '';
+  };
+  if (BIN[g]) { go(); return; }
+  if (btn) btn.style.opacity = '.45';
+  loadPack(g).then(ok => { if (ok) go(); else if (btn) btn.style.opacity = ''; });
 }
 let pq = [];
 function playQueue(keys) { pq = keys.filter(k => IDX && IDX[k]); nextQ(); }
@@ -56,10 +78,13 @@ function nextQ() {
   play(k);
   if (player) player.onended = () => setTimeout(nextQ, 300);
 }
-const Pl = (key, cls) => `<button type="button" class="play ${cls || ''}" data-play="${esc(key)}" aria-label="اسمع">🔊</button>`;
+const Pl = (key, cls) => (IDX && !IDX[key]) ? '' : `<button type="button" class="play ${cls || ''}" data-play="${esc(key)}" aria-label="اسمع">🔊</button>`;
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-play]'); if (b) { play(b.getAttribute('data-play')); }
-  const t = e.target.closest('[data-tts]'); if (t) { speakTTS(t.getAttribute('data-tts')); }
+  const b = e.target.closest('[data-play]');
+  if (!b) return;
+  const k = b.getAttribute('data-play');
+  if (IDX && !IDX[k]) { b.remove(); return; }
+  play(k, b);
 });
 
 // ---------- shell ----------
