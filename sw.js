@@ -1,6 +1,6 @@
 const V = 'a1-v21';
 const AUDIO = 'a1-audio';
-const SHELL = ['./', 'index.html', 'style.css', 'app.v21.js', 'extra.v21.js', 'manifest.webmanifest', 'content.json', 'audio-index.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'extra.js', 'manifest.webmanifest', 'content.json', 'audio-index.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 const BINS = ['audio-v3.bin', 'audio-v4.bin', 'audio-v5.bin', 'audio-v6.bin'];
 
 // install: cache the app shell only, one file at a time, so a single slow or
@@ -86,20 +86,18 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // everything else: cache first, refresh in the background
+  // everything else: network first (a new deploy is always picked up), cache only as offline fallback
   e.respondWith((async () => {
     const c = await caches.open(V);
-    const hit = await c.match(r, { ignoreSearch: true });
-    if (hit) {
-      fetch(r).then(net => { if (net && net.ok) c.put(r, net.clone()); }).catch(() => { });
-      return hit;
-    }
     try {
-      const net = await fetch(r);
+      const net = await Promise.race([
+        fetch(new Request(r, { cache: 'no-cache' })),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 6000))
+      ]);
       if (net && net.ok) c.put(r, net.clone());
       return net;
     } catch (err) {
-      return (await c.match('index.html')) || Response.error();
+      return (await c.match(r, { ignoreSearch: true })) || (await c.match('index.html')) || Response.error();
     }
   })());
 });

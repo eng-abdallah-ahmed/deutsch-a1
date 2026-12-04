@@ -19,7 +19,8 @@
 <header class="top"><div class="brand">🇩🇪 A1 تعلم ألماني</div><button id="installBtn" class="install" hidden type="button">ثبّت التطبيق</button></header>
 <main id="app"><p class="loading">جاري التحميل...</p></main>
 <nav id="nav" class="nav" aria-label="الأقسام"></nav>
-<script src="extra.v21.js"></script>
-<script src="app.v21.js"></script>
+<script src="extra.js"></script>
+<script src="app.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',function(){if(!sessionStorage.getItem('a1r')){sessionStorage.setItem('a1r','1');location.reload()}})</script>
 </body>
 </html>
