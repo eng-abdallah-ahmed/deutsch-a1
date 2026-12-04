@@ -25,7 +25,7 @@ const norm = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').repl
 let player = null, curUrl = null;
 async function loadAudio() {
   try {
-    const names = ['v3', 'v4', 'v5'];
+    const names = ['v3', 'v4', 'v5', 'v6'];
     const [i, ...bs] = await Promise.all([fetch('audio-index.json').then(r => r.json()), ...names.map(n => fetch('audio-' + n + '.bin').then(r => r.arrayBuffer()))]);
     IDX = i; BIN = {}; names.forEach((n, k) => BIN[n] = bs[k]);
   } catch (e) { console.error('audio load failed', e); }
@@ -260,7 +260,7 @@ app.addEventListener('click', e => {
 let sOpen = null;
 function vStories() {
   if (sOpen === null) {
-    app.innerHTML = head() + window.STORIES.map(s => `<button type="button" class="card" style="width:100%;text-align:start;font:inherit;color:inherit" data-st="${s.id}"><b>📖 ${s.id}. ${esc(s.title)}</b><div class="small">${s.lines.length} جمل · مستوى ${s.level}</div></button>`).join('') + `<p class="small">دوس على أي جملة تسمعها. كل جمل القصص مسجلة بأصوات التطبيق.</p>`;
+    app.innerHTML = head() + `<div class="card"><h2>قصص A1</h2><p>${window.STORIES.length} قصة قصيرة بمستوى A1. كل جملة بترجمتها العربية وبتتسمع بصوت التطبيق.</p></div>` + window.STORIES.map(s => `<button type="button" class="card" style="width:100%;text-align:start;font:inherit;color:inherit" data-st="${s.id}"><b>📖 ${s.id}. ${esc(s.title)}</b><div class="small">${s.lines.length} جمل · مستوى ${s.level}</div></button>`).join('') + `<p class="small">دوس على أي جملة تسمعها. كل جمل القصص مسجلة بأصوات التطبيق.</p>`;
     return;
   }
   const s = window.STORIES.find(x => x.id === sOpen);
@@ -324,8 +324,9 @@ document.addEventListener('click', e => {
 // ---------- grammar ----------
 let gOpen = null;
 function vGrammar() {
-  const yt = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q + ' ' + 'شرح');
-  app.innerHTML = head() + window.GRAMMAR.map(g => `<div class="card"><h2>${esc(g.title)}</h2>${g.body.map(p => `<p>${esc(p)}</p>`).join('')}${g.rows.map(r => `<div class="tr"><span>${De(r[0])} ${Pl(r[0], 'sm')}</span><span class="ar">${esc(r[1])}</span></div>`).join('')}<div class="row"><a class="link" href="${yt(g.q)}" target="_blank" rel="noopener">▶ شوف شرح على يوتيوب</a></div></div>`).join('') + `<p class="small">روابط يوتيوب بتفتح نتايج بحث عن الموضوع نفسه عشان تختار الشرح اللي يناسبك.</p>`;
+  const yt = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent((q || 'Deutsch A1 Grammatik') + ' ' + 'شرح');
+  app.innerHTML = head() + `<div class="card"><h2>قواعد A1 كاملة</h2><p>${window.GRAMMAR.length} قاعدة أساسية لمستوى A1: شرح بالعربي، أمثلة مسموعة بأصوات التطبيق، وفيديو شرح لكل قاعدة.</p></div>` +
+    window.GRAMMAR.map(g => `<div class="card"><h2>${g.id}. ${esc(g.title)}</h2>${g.body.map(p => `<p>${esc(p)}</p>`).join('')}${g.rows.map(r => `<div class="tr"><span>${De(r[0])} ${Pl(r[0], 'sm')}</span><span class="ar">${esc(r[1])}</span></div>`).join('')}<div class="row"><a class="link" href="${esc(g.video || yt(g.q))}" target="_blank" rel="noopener">▶ فيديو شرح القاعدة</a>${g.video ? `<a class="link" href="${esc(yt(g.q))}" target="_blank" rel="noopener">🔎 شرح تاني</a>` : ''}</div></div>`).join('');
 }
 
 // ---------- boot ----------
