@@ -47,16 +47,19 @@ function loadPack(n) {
   }
   return packJob[n];
 }
+let pending = null;
 async function loadAudio() {
   try {
     IDX = await fetch('audio-index.json').then(r => r.json());
     BIN = {};
     PACKS.forEach(n => loadPack(n));
+    if (pending) { const p = pending; pending = null; play(p.key, p.btn); }
   } catch (e) { console.error('audio index failed', e); }
 }
 function hasAudio(key) { return !!(IDX && IDX[key]); }
 function play(key, btn) {
-  if (!IDX || !IDX[key]) return;
+  if (!IDX) { pending = { key: key, btn: btn }; if (btn) btn.style.opacity = '.45'; return; }
+  if (!IDX[key]) return;
   const [g, o, l] = IDX[key];
   const go = () => {
     if (!blobCache[key]) blobCache[key] = URL.createObjectURL(new Blob([BIN[g].slice(o, o + l)], { type: 'audio/mpeg' }));
