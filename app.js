@@ -357,6 +357,31 @@ function vGrammar() {
     window.GRAMMAR.map(g => `<div class="card"><h2>${g.id}. ${esc(g.title)}</h2>${g.body.map(p => `<p>${esc(p)}</p>`).join('')}${g.rows.map(r => `<div class="tr"><span>${De(r[0])} ${Pl(r[0], 'sm')}</span><span class="ar">${esc(r[1])}</span></div>`).join('')}<div class="row"><a class="link" href="${esc(g.video || yt(g.title))}" target="_blank" rel="noopener">▶ فيديو شرح القاعدة</a>${g.video ? `<a class="link" href="${esc(yt(g.title))}" target="_blank" rel="noopener">🔎 شرح تاني</a>` : ''}</div></div>`).join('');
 }
 
+// ---------- version ----------
+const VER = 'a1-v24';
+let verTried = false;
+async function checkVersion() {
+  if (verTried) return;
+  verTried = true;
+  let v = '';
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    v = (j && j.v) || '';
+  } catch (e) { return; }
+  if (!v || v === VER) return;
+  if (sessionStorage.getItem('a1v') === v) return;
+  sessionStorage.setItem('a1v', v);
+  const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!sw) { location.reload(); return; }
+  let done = false;
+  const go = () => { if (done) return; done = true; location.reload(); };
+  navigator.serviceWorker.addEventListener('message', ev => { if (ev.data === 'REFRESHED') go(); });
+  sw.postMessage('REFRESH');
+  setTimeout(go, 5000);
+}
+
 // ---------- boot ----------
 let deferred = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; const b = $('#installBtn'); b.hidden = false; b.onclick = async () => { deferred.prompt(); await deferred.userChoice; b.hidden = true; }; });
@@ -367,7 +392,9 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     D = await fetch('content.json').then(r => r.json());
     D.goethe = D.goethe.filter(w => w.de);
     view();
-    await loadAudio();
+    const later = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 600));
+    later(() => loadAudio());
+    later(() => checkVersion());
   } catch (e) { app.innerHTML = '<p class="loading">مشكلة في التحميل. افتح الصفحة تاني وأنت على النت.</p>'; console.error(e); }
 })();
 })();

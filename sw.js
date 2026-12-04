@@ -1,7 +1,14 @@
-const V = 'a1-v23';
+const V = 'a1-v24';
 const AUDIO = 'a1-audio';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'extra.js', 'manifest.webmanifest', 'content.json', 'audio-index.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 const BINS = ['audio-v3.bin', 'audio-v4.bin', 'audio-v5.bin', 'audio-v6.bin'];
+
+async function refreshShell() {
+  const c = await caches.open(V);
+  await Promise.all(SHELL.map(async f => {
+    try { const res = await fetch(new Request(f, { cache: 'reload' })); if (res && res.ok) await c.put(f, res.clone()); } catch (e) { }
+  }));
+}
 
 // install: cache the app shell only, one file at a time, so a single slow or
 // missing file can never block the whole install (audio is cached on demand).
@@ -37,7 +44,12 @@ self.addEventListener('activate', e => {
   })());
 });
 
-self.addEventListener('message', e => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
+self.addEventListener('message', e => {
+  if (e.data === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data === 'REFRESH') {
+    e.waitUntil((async () => { await refreshShell(); if (e.source) e.source.postMessage('REFRESHED'); })());
+  }
+});
 
 const isAudio = u => /\/audio-v\d+\.bin$/.test(u.pathname);
 
@@ -46,25 +58,23 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin !== self.location.origin) return;
+  // the version probe always goes to the network
+  if (/\/version\.json$/.test(u.pathname)) return;
 
-  // pages: network first (so a new version shows up straight away), cache as offline fallback
+  // pages: paint from the cached copy straight away, refresh it in the background
   if (r.mode === 'navigate') {
-    e.respondWith((async () => {
+    const bg = (async () => {
       try {
-        const net = await Promise.race([
-          fetch(r),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 8000))
-        ]);
-        if (net && net.ok) {
-          const c = await caches.open(V);
-          c.put('./', net.clone());
-          return net;
-        }
-        throw new Error('bad response');
-      } catch (err) {
-        const c = await caches.open(V);
-        return (await c.match('./', { ignoreSearch: true })) || (await c.match('index.html')) || Response.error();
-      }
+        const res = await fetch(new Request(r, { cache: 'no-cache' }));
+        if (res && res.ok) { const c = await caches.open(V); await c.put('./', res.clone()); }
+      } catch (err) { }
+    })();
+    e.waitUntil(bg);
+    e.respondWith((async () => {
+      const c = await caches.open(V);
+      const hit = (await c.match('./', { ignoreSearch: true })) || (await c.match('index.html'));
+      if (hit) return hit;
+      try { return await fetch(r); } catch (err) { return Response.error(); }
     })());
     return;
   }
@@ -86,18 +96,21 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // everything else: network first (a new deploy is always picked up), cache only as offline fallback
+  // everything else: stale-while-revalidate - serve the cached copy at once,
+  // update it in the background so the next open is current.
+  const bg = (async () => {
+    try {
+      const res = await fetch(new Request(r, { cache: 'no-cache' }));
+      if (res && res.ok) { const c = await caches.open(V); await c.put(r, res.clone()); }
+    } catch (err) { }
+  })();
+  e.waitUntil(bg);
   e.respondWith((async () => {
     const c = await caches.open(V);
-    try {
-      const net = await Promise.race([
-        fetch(new Request(r, { cache: 'no-cache' })),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 6000))
-      ]);
-      if (net && net.ok) c.put(r, net.clone());
-      return net;
-    } catch (err) {
-      return (await c.match(r, { ignoreSearch: true })) || (await c.match('index.html')) || Response.error();
+    const hit = await c.match(r, { ignoreSearch: true });
+    if (hit) return hit;
+    try { return await fetch(r); } catch (err) {
+      return (await c.match('index.html')) || Response.error();
     }
   })());
 });
