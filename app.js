@@ -132,21 +132,25 @@ function dictRows() {
   let l = f ? D.goethe.filter(x => x.de.toLowerCase().includes(f) || x.ar.includes(f)) : D.goethe;
   l = l.slice().sort((a, b) => sk(a) < sk(b) ? -1 : sk(a) > sk(b) ? 1 : 0);
   let out = '', last = '';
+  const cnt = {};
+  for (const w of l) { const c0 = (sk(w)[0] || '#').toUpperCase(); cnt[c0] = (cnt[c0] || 0) + 1; }
+  const bar = Object.keys(cnt).map(k => `<button type="button" class="lt" data-jl="${k}" aria-label="حرف ${k}، ${cnt[k]} كلمة"><b>${k}</b><small>${cnt[k]}</small></button>`).join('');
   for (const w of l) {
     const L = (sk(w)[0] || '#').toUpperCase();
-    if (L !== last) { out += `<div class="letter">${L}</div>`; last = L; }
+    if (L !== last) { out += `<div class="letter" id="L-${L}">${L} <span class="small">(${cnt[L]})</span></div>`; last = L; }
     const p = pic(w.de);
     out += `<div class="tr" style="flex-wrap:wrap"><span>${p ? `<span class="pic">${p}</span>` : ''}${De(clean(w.de))} ${Pl(w.spok, 'sm')}</span><span class="ar">${esc(w.ar)}</span>${w.ex ? `<div class="ex" style="width:100%">${De(w.ex)} <button class="play sm" type="button" data-play="${esc(w.ex)}" aria-label="اسمع الجملة">🔈</button><div>${esc(w.exAr)}</div></div>` : ''}</div>`;
   }
-  return { out, n: l.length };
+  return { out, n: l.length, bar };
 }
 function dictHtml() {
   const r = dictRows();
-  return `<div class="card"><h2>قاموس جوته A1 الرسمي</h2><p class="small">العدد الكلي: <b id="dn">${r.n}</b> من ${D.goethe.length} كلمة. 🔊 الكلمة و🔈 الجملة بصوت مسجل حسب الأداة. قائمة الكلمات من <a href="https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf" target="_blank" rel="noopener">قائمة معهد جوته الرسمية</a>، والجمل أمثلة أصلية كتبناها للتعلم.</p><input id="q" class="srch" type="search" dir="auto" value="${esc(wQuery)}" placeholder="دور بالألماني أو بالعربي"><div id="dl">${r.out}</div></div>`;
+  return `<div class="card"><h2>قاموس جوته A1 الرسمي</h2><p class="small">العدد الكلي: <b id="dn">${r.n}</b> من ${D.goethe.length} كلمة. 🔊 الكلمة و🔈 الجملة بصوت مسجل حسب الأداة. قائمة الكلمات من <a href="https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf" target="_blank" rel="noopener">قائمة معهد جوته الرسمية</a>، والجمل أمثلة أصلية كتبناها للتعلم.</p><input id="q" class="srch" type="search" dir="auto" value="${esc(wQuery)}" placeholder="دور بالألماني أو بالعربي"><div id="lb" class="lbar" dir="ltr" role="navigation" aria-label="فهرس الحروف A–Z">${r.bar}</div><div id="dl">${r.out}</div></div>`;
 }
-function dictList() { const r = dictRows(); $('#dl').innerHTML = r.out; $('#dn').textContent = r.n; }
+function dictList() { const r = dictRows(); $('#dl').innerHTML = r.out; $('#lb').innerHTML = r.bar; $('#dn').textContent = r.n; }
 app.addEventListener('click', e => {
   const t = e.target; let b;
+  if ((b = t.closest('[data-jl]'))) { const el = document.getElementById('L-' + b.dataset.jl); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
   if ((b = t.closest('[data-wm]'))) { wMode = b.dataset.wm; vWords(); }
   else if ((b = t.closest('[data-wt]'))) { wTopic = b.dataset.wt; wI = 0; wFlip = false; curDeck = null; vWords(); }
   else if (t.closest('[data-wnew]')) { wOnlyNew = !wOnlyNew; wI = 0; curDeck = null; vWords(); }
