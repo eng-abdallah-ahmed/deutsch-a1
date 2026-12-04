@@ -21,7 +21,7 @@ jobs:
       - name: assemble
         run: |
           mkdir site
-          cp index.html app.js extra.js style.css sw.js manifest.webmanifest content.json audio-index.json site/
+          cp index.html app.js extra.js style.css sw.js manifest.webmanifest content.json audio-index.json version.json site/
           for d in parts/*; do n=$(basename "$d"); cat "$d"/* | base64 -d > "site/$n"; done
           ls -la site
       - uses: actions/upload-pages-artifact@v3
