@@ -370,7 +370,7 @@ function vGrammar() {
 }
 
 // ---------- version ----------
-const VER = 'a1-v26';
+const VER = 'a1-v27';
 let verTried = false;
 async function checkVersion() {
   if (verTried) return;
