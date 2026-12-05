@@ -101,7 +101,19 @@ function head() {
   const total = D.lessons.length, d = store.s.done.length;
   return `<div class="card"><div class="row" style="margin:0;justify-content:space-between"><div><b>🔥 ${streak()}</b> <span class="small">يوم متتالي</span></div><div><b>⭐ ${store.s.xp}</b> <span class="small">نقطة</span></div><div><b>✅ ${d}/${total}</b> <span class="small">درس</span></div></div><div class="bar"><i style="width:${Math.round(d / total * 100)}%"></i></div></div>`;
 }
-function view() { renderNav(); ({ lessons: vLessons, words: vWords, practice: vPractice, stories: vStories, verbs: vVerbs, grammar: vGrammar }[tab])(); }
+// ---------- instant paint: remember the last rendered tab so a cold launch paints it at once ----------
+let snapT = null;
+function saveSnap() {
+  clearTimeout(snapT);
+  snapT = setTimeout(() => {
+    try {
+      const h = app.innerHTML;
+      if (!h || h.length < 200 || h.length > 200000) return;
+      localStorage.setItem('a1.snap', JSON.stringify({ t: tab, h: h, n: $('#nav').innerHTML }));
+    } catch (e) { }
+  }, 700);
+}
+function view() { renderNav(); ({ lessons: vLessons, words: vWords, practice: vPractice, stories: vStories, verbs: vVerbs, grammar: vGrammar }[tab])(); saveSnap(); }
 
 // ---------- lessons ----------
 let openL = 1;
@@ -358,7 +370,7 @@ function vGrammar() {
 }
 
 // ---------- version ----------
-const VER = 'a1-v25';
+const VER = 'a1-v26';
 let verTried = false;
 async function checkVersion() {
   if (verTried) return;
