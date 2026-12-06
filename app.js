@@ -137,6 +137,7 @@ app.addEventListener('click', e => {
 
 // ---------- words ----------
 let wMode = 'cards', wTopic = 'all', wOnlyNew = false, wSeed = 0, wI = 0, wFlip = false, wQuery = '';
+let wSrc = 'goethe';
 function sentOf(w) { const s = D.sentences[w.id]; return s ? s : null; }
 function vWords() {
   const modes = [['cards', 'كروت'], ['dict', 'قاموس جوته A–Z']];
@@ -146,22 +147,44 @@ function vWords() {
   app.innerHTML = h;
   const s = $('#q'); if (s) { s.addEventListener('input', () => { wQuery = s.value; const pos = s.selectionStart; dictList(); }); }
 }
+let GD = null;
+function gKey(x) { return (x.spok || x.de).replace(/^(der\/die|der|die|das|sich|zum) /, '').replace(/\(.*?\)/g, '').toLowerCase().replace(/é/g, 'e').replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/[^a-z]/g, ''); }
+function gDeck() {
+  if (!GD) GD = D.goethe.map((w, i) => ({ id: 'g' + i, de: w.de, ar: w.ar, spok: w.spok, pl: w.pl || '', ex: w.ex || '', exAr: w.exAr || '', topic: (gKey(w)[0] || '#').toUpperCase() }));
+  return GD;
+}
+function srcDeck() { return wSrc === 'goethe' ? gDeck() : D.words; }
+function knownCount(src) {
+  const ids = store.s.known;
+  if (src === 'goethe') return gDeck().filter(w => ids.includes(w.id)).length;
+  return D.words.filter(w => ids.includes(w.id)).length;
+}
 function deck() {
-  let l = D.words.filter(w => (wTopic === 'all' || w.topic === wTopic) && (!wOnlyNew || !store.s.known.includes(w.id)));
+  const src = srcDeck();
+  let l = src.filter(w => (wTopic === 'all' || w.topic === wTopic) && (!wOnlyNew || !store.s.known.includes(w.id)));
   return wSeed ? shuffle(l) : l;
 }
 let curDeck = null;
 function cardsHtml() {
   if (!curDeck) curDeck = deck();
   const dk = curDeck, c = dk[Math.min(wI, dk.length - 1)];
-  let h = `<div class="card"><b>${store.s.known.length} من ${D.words.length} كلمة حفظتها</b><div class="chips" style="margin-top:8px"><button type="button" class="chip ${wTopic === 'all' ? 'on' : ''}" data-wt="all">الكل</button>${D.topics.map(t => `<button type="button" class="chip ${wTopic === t ? 'on' : ''}" data-wt="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+  const src = srcDeck();
+  const cnt = {};
+  if (wSrc === 'goethe') src.forEach(w => { cnt[w.topic] = (cnt[w.topic] || 0) + 1; });
+  const chips = wSrc === 'goethe'
+    ? `<div class="cbar"><button type="button" class="lt ${wTopic === 'all' ? 'on' : ''}" data-wt="all"><b>${src.length}</b><small>الكل</small></button>` + Object.keys(cnt).sort().map(k => `<button type="button" class="lt ${wTopic === k ? 'on' : ''}" data-wt="${k}"><b>${k}</b><small>${cnt[k]}</small></button>`).join('') + `</div>`
+    : `<div class="chips"><button type="button" class="chip ${wTopic === 'all' ? 'on' : ''}" data-wt="all">الكل</button>` + D.topics.map(t => `<button type="button" class="chip ${wTopic === t ? 'on' : ''}" data-wt="${esc(t)}">${esc(t)}</button>`).join('') + `</div>`;
+  let h = `<div class="card"><b>${knownCount(wSrc)} من ${src.length} كلمة حفظتها</b>
+  <div class="chips" style="margin:8px 0"><button type="button" class="chip ${wSrc === 'goethe' ? 'on' : ''}" data-ws="goethe">كلمات جوته ${gDeck().length}</button><button type="button" class="chip ${wSrc === 'pics' ? 'on' : ''}" data-ws="pics">كروت مصورة ${D.words.length}</button></div>
+  ${chips}
   <div class="row"><button class="btn sec" data-wnew="1" type="button">${wOnlyNew ? 'اللي مش حافظه بس ✓' : 'اعرض اللي مش حافظه بس'}</button><button class="btn sec" data-wshuf="1" type="button">اخلط</button></div></div>`;
   if (!c) return h + `<div class="note">كل الكلمات دي حافظها. غير الاختيار فوق.</div>`;
   const s = sentOf(c), p = pic(c.de);
+  const ex = c.ex ? [c.ex, c.exAr] : s;
   h += `<div class="card"><div class="small">كارت ${Math.min(wI, dk.length - 1) + 1} من ${dk.length}</div>
-  <button type="button" class="flash" data-flip="1">${p ? `<div class="big">${p}</div>` : ''}<div class="small">${esc(c.topic)}</div>${wFlip ? `<div class="m">${esc(c.ar)}</div>` : `<div class="w">${De(c.de)}</div>`}<div class="small">${wFlip ? 'دوس عشان ترجع للألماني' : 'دوس عشان تشوف المعنى'}</div></button>
-  <div class="row">${Pl(c.de)} <span class="small">اسمع الكلمة</span></div>
-  ${s ? `<div class="ex" style="margin-top:8px">${De(s[0])} ${Pl(s[0], 'sm')}<div>${esc(s[1])}</div></div>` : ''}
+  <button type="button" class="flash" data-flip="1">${p ? `<div class="big">${p}</div>` : ''}<div class="small">${esc(c.topic)}</div>${wFlip ? `<div class="m">${esc(c.ar)}</div>` : `<div class="w">${De(clean(c.de))}</div>${c.pl && !/^[–—-]$/.test(c.pl) ? `<div class="small">الجمع: <bdi class="de" lang="de">${esc(c.pl)}</bdi></div>` : ''}`}<div class="small">${wFlip ? 'دوس عشان ترجع للألماني' : 'دوس عشان تشوف المعنى'}</div></button>
+  <div class="row">${Pl(c.spok || c.de)} <span class="small">اسمع الكلمة</span></div>
+  ${ex ? `<div class="ex" style="margin-top:8px">${De(ex[0])} ${Pl(ex[0], 'sm')}<div>${esc(ex[1])}</div></div>` : ''}
   <div class="row"><button class="btn sec" data-wk="0" type="button">لسه مش حافظها</button><button class="btn" data-wk="1" type="button">حافظها ✓</button></div></div>`;
   return h;
 }
@@ -192,6 +215,7 @@ app.addEventListener('click', e => {
   const t = e.target; let b;
   if ((b = t.closest('[data-jl]'))) { const el = document.getElementById('L-' + b.dataset.jl); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
   if ((b = t.closest('[data-wm]'))) { wMode = b.dataset.wm; vWords(); }
+  else if ((b = t.closest('[data-ws]'))) { wSrc = b.dataset.ws; wTopic = 'all'; wI = 0; wFlip = false; curDeck = null; vWords(); }
   else if ((b = t.closest('[data-wt]'))) { wTopic = b.dataset.wt; wI = 0; wFlip = false; curDeck = null; vWords(); }
   else if (t.closest('[data-wnew]')) { wOnlyNew = !wOnlyNew; wI = 0; curDeck = null; vWords(); }
   else if (t.closest('[data-wshuf]')) { wSeed++; wI = 0; curDeck = null; vWords(); }
@@ -370,7 +394,7 @@ function vGrammar() {
 }
 
 // ---------- version ----------
-const VER = 'a1-v27';
+const VER = 'a1-v28';
 let verTried = false;
 async function checkVersion() {
   if (verTried) return;
