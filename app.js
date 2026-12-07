@@ -388,13 +388,16 @@ document.addEventListener('click', e => {
 // ---------- grammar ----------
 let gOpen = null;
 function vGrammar() {
-  const search = g => 'https://www.youtube.com/results?search_query=' + encodeURIComponent((g.q || g.title || 'قواعد الألمانية') + ' شرح بالعربي') + '&sp=EgIQAg%3D%3D';
+  const search = g => {
+    const w = (g.id === 23 ? 'Präpositionen' : (g.q || 'Deutsch')).replace(/\bA1\b/gi, '').trim().split(/\s+/)[0];
+    return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(w + ' Deutsch شرح') + '&sp=EgIQAg%3D%3D';
+  };
   app.innerHTML = head() + `<div class="card"><h2>قواعد المستوى الأول (A1)</h2><p>${window.GRAMMAR.length} قاعدة أساسية لمستوى A1: شرح بالعربي، أمثلة مسموعة بأصوات التطبيق، وتحت كل قاعدة فيديو شرح بالعربي وزرار بحث بيجيبلك القنوات اللي بتشرح نفس القاعدة.</p></div>` +
     window.GRAMMAR.map(g => `<div class="card"><h2>${g.id}. ${esc(g.title)}</h2>${g.body.map(p => `<p>${esc(p)}</p>`).join('')}${g.rows.map(r => `<div class="tr"><span>${De(r[0])} ${Pl(r[0], 'sm')}</span><span class="ar">${esc(r[1])}</span></div>`).join('')}<div class="row">${g.video ? `<a class="link" href="${esc(g.video)}" target="_blank" rel="noopener">▶ فيديو الشرح بالعربي</a>` : ''}<a class="link" href="${esc(search(g))}" target="_blank" rel="noopener">📺 قنوات بتشرح القاعدة</a></div></div>`).join('');
 }
 
 // ---------- version ----------
-const VER = 'a1-v29';
+const VER = 'a1-v30';
 let verTried = false;
 async function checkVersion() {
   if (verTried) return;
