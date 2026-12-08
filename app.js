@@ -397,7 +397,7 @@ function vGrammar() {
 }
 
 // ---------- version ----------
-const VER = 'a1-v32';
+const VER = 'a1-v33';
 let verTried = false;
 async function checkVersion() {
   if (verTried) return;
@@ -436,23 +436,4 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     later(() => checkVersion());
   } catch (e) { app.innerHTML = '<p class="loading">مشكلة في التحميل. افتح الصفحة تاني وأنت على النت.</p>'; console.error(e); }
 })();
-})();
-
-// ---------- iOS: add-to-home-screen hint (iPhone/iPad only, hidden once dismissed or already installed) ----------
-(function iosHint() {
-  try {
-    const ua = navigator.userAgent || '';
-    const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (!iOS) return;
-    const standalone = (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-    if (standalone) return;
-    if (localStorage.getItem('a1.iosHint') === '0') return;
-    const h = document.querySelector('header.top');
-    if (!h || !h.parentNode) return;
-    const d = document.createElement('div');
-    d.className = 'ioshint';
-    d.innerHTML = '<span>عشان تضيف التطبيق على الشاشة الرئيسية: من سفاري اضغط <b>Share</b> ← <b>Add to Home Screen</b></span><button type="button" aria-label="إغلاق">✕</button>';
-    d.querySelector('button').addEventListener('click', () => { try { localStorage.setItem('a1.iosHint', '0'); } catch (e) { } d.remove(); });
-    h.parentNode.insertBefore(d, h.nextSibling);
-  } catch (e) { }
 })();
