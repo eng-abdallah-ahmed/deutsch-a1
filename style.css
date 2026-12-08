@@ -70,3 +70,7 @@ p bdi{white-space:nowrap}
 .cbar .lt.on{border-color:var(--teal);background:#e6f4f1}
 .cbar .lt b{font-size:15px}
 .vr{border-bottom:1px solid var(--line)}.vr .tr{border-bottom:0;padding-bottom:3px}.vs{display:flex;align-items:center;gap:8px;padding:0 0 9px}.vs .t{flex:1;min-width:0}.vs .d{display:block;font-size:14px;line-height:1.45;color:var(--ink);text-align:left;overflow-wrap:anywhere}.vs .a{display:block;font-size:13px;line-height:1.45;color:var(--ink2)}mark.hl{background:#fff1b8;color:inherit;border-radius:4px;padding:0 3px;font-weight:700}.play.vp{width:40px;height:40px;font-size:16px}
+.ioshint{display:flex;gap:10px;align-items:flex-start;background:#e6f4f1;color:#0b4f49;border-bottom:1px solid #cfe6e1;padding:10px calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));font-size:13.5px;line-height:1.55}
+.ioshint span{flex:1}
+.ioshint b{font-weight:800}
+.ioshint button{flex:0 0 auto;border:0;background:none;color:#0b4f49;font-size:15px;line-height:1;padding:4px 2px;cursor:pointer}
