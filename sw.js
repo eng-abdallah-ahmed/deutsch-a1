@@ -1,6 +1,6 @@
-const V = 'a1-v30';
+const V = 'a1-v31';
 const AUDIO = 'a1-audio';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'extra.js', 'manifest.webmanifest', 'content.json', 'audio-index.json', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'extra.js', 'manifest.webmanifest', 'content.json', 'audio-index.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 const BINS = ['audio-v3.bin', 'audio-v4.bin', 'audio-v5.bin', 'audio-v6.bin'];
 
 async function refreshShell() {
